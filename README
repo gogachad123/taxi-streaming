@@ -1,0 +1,10 @@
+Проект по теме «Такси / доставка» — end-to-end система генерации, хранения и анализа потоковых данных.
+
+## Предметная область
+
+- **Справочник водителей** (`drivers`): driver_id, name, city, rating, vehicle_type, created_at
+- **События поездок** (`trips`): trip_id, driver_id, pickup_zone, dropoff_zone, distance_km, price, passenger_rating, status, event_time
+
+## Планируемая архитектура
+
+Генератор (Python) → ClickHouse (MergeTree + Materialized View) → Apache Superset + Jupyter Notebook
