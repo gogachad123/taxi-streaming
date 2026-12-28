@@ -11,7 +11,7 @@ services:
     environment:
       CLICKHOUSE_DB: taxi
       CLICKHOUSE_USER: default
-      CLICKHOUSE_PASSWORD: ""
+      CLICKHOUSE_PASSWORD: "taxi123"
     ulimits:
       nofile:
         soft: 262144
@@ -20,7 +20,26 @@ services:
       test: ["CMD", "wget", "--spider", "-q", "localhost:8123/ping"]
       interval: 5s
       timeout: 3s
-      retries: 10
+      retries: 15
+      start_period: 10s
+
+  generator:
+    build: ./generator
+    container_name: taxi-generator
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    environment:
+      CLICKHOUSE_HOST: clickhouse
+      CLICKHOUSE_PORT: 8123
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: "taxi123"
+      CLICKHOUSE_DB: taxi
+      BATCH_INTERVAL: 1.5
+      BATCH_SIZE: 25
+      SEED: 42
+      INTENSITY: 1.0
+    restart: unless-stopped
 
 volumes:
   clickhouse_data:
