@@ -42,11 +42,17 @@ signal.signal(signal.SIGTERM, handle_signal)
 # -------------------- Данные для генерации --------------------
 CITIES = ["Москва", "Санкт-Петербург", "Владивосток", "Новосибирск", "Екатеринбург"]
 VEHICLE_TYPES = ["sedan", "comfort", "business", "minivan"]
+
 ZONES = [
-    "Центр", "Север", "Юг", "Восток", "Запад",
-    "Аэропорт", "Вокзал", "Парк", "Жилой район", "Бизнес-центр", "Южные ворота"
+    "Центр", "Центр", "Центр", "Центр",           
+    "Аэропорт", "Аэропорт", "Аэропорт",
+    "Вокзал", "Вокзал",
+    "ДВФУ", "ДВФУ",
+    "Север", "Юг", "Восток", "Запад",
+    "Парк", "Жилой район", "Южные ворота (ДВФУ)"
 ]
 STATUSES = ["completed", "cancelled", "in_progress"]
+STATUS_WEIGHTS = [0.82, 0.13, 0.05]
 
 random.seed(SEED)
 
@@ -96,7 +102,6 @@ def generate_drivers(client, count: int = 50):
     )
     logger.info(f"Создано {count} водителей")
 
-# -------------------- Генерация одного батча поездок --------------------
 def generate_batch(client, trip_id_start: int) -> int:
     """Генерирует BATCH_SIZE поездок и вставляет их в ClickHouse.
     Возвращает следующий свободный trip_id.
@@ -128,25 +133,31 @@ def generate_batch(client, trip_id_start: int) -> int:
         pickup = random.choice(ZONES)
         dropoff = random.choice([z for z in ZONES if z != pickup])
 
-        # Базовое расстояние и цена
-        distance = round(random.uniform(1.5, 25.0), 2)
-        price = round(distance * random.uniform(25, 45) + random.uniform(50, 150), 2)
-        rating = round(random.uniform(3.0, 5.0), 1)
-        status = random.choices(STATUSES, weights=[0.85, 0.10, 0.05])[0]
+        distance = round(random.gauss(8.5, 4.5), 2)   
+        distance = max(1.2, min(distance, 45.0))      
 
-        # --- Аномалии (примерно 1.5–2 %) ---
-        if random.random() < 0.018:
-            # Очень длинная поездка
-            distance = round(random.uniform(55, 120), 2)
-            price = round(distance * random.uniform(40, 70), 2)
-            logger.debug(f"Аномалия: длинная поездка trip_id={trip_id}, distance={distance}")
-        elif random.random() < 0.012:
-            # Аномально высокая цена
-            price = round(price * random.uniform(3.5, 7.0), 2)
-            logger.debug(f"Аномалия: высокая цена trip_id={trip_id}, price={price}")
+        base_price = 120 + distance * random.uniform(28, 42)
+        price = round(base_price + random.uniform(-30, 50), 2)
 
-        # Небольшое случайное смещение времени (чтобы данные выглядели живее)
-        event_time = now - timedelta(seconds=random.randint(0, 40))
+        rating = round(random.gauss(4.4, 0.45), 1)
+        rating = max(1.0, min(rating, 5.0))
+
+        status = random.choices(STATUSES, weights=STATUS_WEIGHTS)[0]
+
+        # ---------- Аномалии (примерно 2%) ----------
+        anomaly_roll = random.random()
+        if anomaly_roll < 0.012:
+            # Очень длинная поездка (межгород)
+            distance = round(random.uniform(55, 140), 2)
+            price = round(distance * random.uniform(38, 65), 2)
+            logger.debug(f"Аномалия [длинная]: trip_id={trip_id}, distance={distance} км")
+        elif anomaly_roll < 0.022:
+            # Аномально дорогая поездка
+            price = round(price * random.uniform(3.8, 8.5), 2)
+            logger.debug(f"Аномалия [цена]: trip_id={trip_id}, price={price}")
+
+        # Небольшое смещение времени
+        event_time = now - timedelta(seconds=random.randint(0, 50))
 
         trips.append([
             trip_id,
