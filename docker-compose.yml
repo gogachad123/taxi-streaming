@@ -41,5 +41,61 @@ services:
       INTENSITY: 1.0
     restart: unless-stopped
 
+  redis:
+    image: redis:7.2
+    container_name: taxi-redis
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  superset-db:
+    image: postgres:15
+    container_name: taxi-superset-db
+    environment:
+      POSTGRES_DB: superset
+      POSTGRES_USER: superset
+      POSTGRES_PASSWORD: superset
+    volumes:
+      - superset_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U superset -d superset"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  superset:
+    build: ./superset
+    container_name: taxi-superset
+    ports:
+      - "8088:8088"
+    environment:
+      SUPERSET_SECRET_KEY: "Q7KEqWRv5yZ00rMSd6trVc5G4YgqU7lSZY975OxCnV6r6yOJ4XjdAU3hbfpqq4nqZNJsmufUytjBIiuA9C70bQ"
+      SUPERSET_SQLALCHEMY_DATABASE_URI: "postgresql+psycopg2://superset:superset@superset-db:5432/superset"
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      SUPERSET_CONFIG_PATH: /app/pythonpath/config.py
+      SUPERSET_ADMIN_USERNAME: admin
+      SUPERSET_ADMIN_PASSWORD: privet123
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+      superset-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./superset/config.py:/app/pythonpath/config.py
+    command: >
+      /bin/bash -c "
+        /app/docker-init.sh &&
+        gunicorn --bind 0.0.0.0:8088 --workers 2 --timeout 120 'superset.app:create_app()'
+      "
+    restart: unless-stopped
+
 volumes:
   clickhouse_data:
+  superset_db_data:
