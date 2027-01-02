@@ -96,6 +96,23 @@ services:
       "
     restart: unless-stopped
 
+  jupyter:
+    build: ./jupyter
+    container_name: taxi-jupyter
+    ports:
+      - "8888:8888"
+    environment:
+      CLICKHOUSE_HOST: clickhouse
+      CLICKHOUSE_PORT: 8123
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: "taxi123"
+      CLICKHOUSE_DB: taxi
+    volumes:
+      - ./jupyter/notebooks:/home/jovyan/work
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    restart: unless-stopped
 volumes:
   clickhouse_data:
   superset_db_data:
