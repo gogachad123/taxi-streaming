@@ -11,9 +11,24 @@ End-to-end система генерации, хранения и анализа
   - `trip_id`, `driver_id`, `pickup_zone`, `dropoff_zone`
   - `distance_km`, `price`, `passenger_rating`, `status`, `event_time`
 
+## Superset Dashboard
+
+Дашборд: **Taxi Streaming Dashboard**
+
+Содержит графики:
+- Поездки по времени
+- Поездки по зонам посадки
+- 10 ведущих зон по кол-ву поездок
+- KОбщ. кол-во поездок
+- Агрегаты по минутам
+
+Есть интерактивный фильтр по зоне посадки.
+
+Скриншоты находятся в папке `docs/`.
+
 ## Архитектура (текущий статус)
 
-В следующих днях будут добавлены Apache Superset и Jupyter Notebook.
+Генератор (Python) -> ClickHouse (MergeTree + Materialized View) -> Apache Superset (+ Postgres + Redis)
 
 ## Планируемая архитектура
 
